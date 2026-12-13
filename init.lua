@@ -1,0 +1,192 @@
+
+local vThiago = {}
+
+vThiago.Version = "1.0.0"
+vThiago.Name = "vThiago UI"
+
+vThiago.Themes = {
+    Dark = {
+        Background = Color3.fromRGB(20, 20, 25),
+        Secondary = Color3.fromRGB(30, 30, 38),
+        Accent = Color3.fromRGB(145, 90, 255),
+        Text = Color3.fromRGB(255, 255, 255)
+    },
+
+    Purple = {
+        Background = Color3.fromRGB(22, 15, 35),
+        Secondary = Color3.fromRGB(38, 25, 55),
+        Accent = Color3.fromRGB(170, 90, 255),
+        Text = Color3.fromRGB(255, 255, 255)
+    }
+}
+
+function vThiago:CreateWindow(options)
+    options = options or {}
+
+    local Players = game:GetService("Players")
+    local TweenService = game:GetService("TweenService")
+
+    local Player = Players.LocalPlayer
+    local Theme = self.Themes[options.Theme or "Dark"]
+
+    assert(Theme, "Theme not found")
+
+    local Screen = Instance.new("ScreenGui")
+    Screen.Name = "vThiagoUI"
+    Screen.ResetOnSpawn = false
+    Screen.Parent = Player:WaitForChild("PlayerGui")
+
+    local Main = Instance.new("Frame")
+    Main.Name = "Main"
+    Main.Size = UDim2.fromOffset(0, 0)
+    Main.Position = UDim2.new(0.5, -250, 0.5, -175)
+    Main.BackgroundColor3 = Theme.Background
+    Main.BorderSizePixel = 0
+    Main.Parent = Screen
+
+    Instance.new("UICorner", Main).CornerRadius =
+        UDim.new(0, 12)
+
+    local Header = Instance.new("TextLabel")
+    Header.Size = UDim2.new(1, 0, 0, 45)
+    Header.BackgroundTransparency = 1
+    Header.Text = options.Title or "vThiago UI"
+    Header.TextColor3 = Theme.Text
+    Header.TextSize = 18
+    Header.Font = Enum.Font.GothamBold
+    Header.Parent = Main
+
+    local Sidebar = Instance.new("Frame")
+    Sidebar.Position = UDim2.fromOffset(10, 55)
+    Sidebar.Size = UDim2.new(0, 145, 1, -65)
+    Sidebar.BackgroundColor3 = Theme.Secondary
+    Sidebar.BorderSizePixel = 0
+    Sidebar.Parent = Main
+
+    Instance.new("UICorner", Sidebar).CornerRadius =
+        UDim.new(0, 8)
+
+    local List = Instance.new("UIListLayout")
+    List.Padding = UDim.new(0, 5)
+    List.Parent = Sidebar
+
+    local Content = Instance.new("Frame")
+    Content.Position = UDim2.fromOffset(165, 55)
+    Content.Size = UDim2.new(1, -175, 1, -65)
+    Content.BackgroundTransparency = 1
+    Content.Parent = Main
+
+    local Window = {
+        Main = Main,
+        Screen = Screen,
+        Theme = Theme
+    }
+
+    function Window:CreateTab(name)
+        local Button = Instance.new("TextButton")
+        Button.Size = UDim2.new(1, -8, 0, 35)
+        Button.BackgroundColor3 = Theme.Background
+        Button.Text = "›  " .. name
+        Button.TextColor3 = Theme.Text
+        Button.TextSize = 13
+        Button.Font = Enum.Font.Gotham
+        Button.Parent = Sidebar
+
+        Instance.new("UICorner", Button).CornerRadius =
+            UDim.new(0, 6)
+
+        local Page = Instance.new("ScrollingFrame")
+        Page.Size = UDim2.fromScale(1, 1)
+        Page.BackgroundTransparency = 1
+        Page.BorderSizePixel = 0
+        Page.ScrollBarThickness = 3
+        Page.CanvasSize = UDim2.new()
+        Page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        Page.Visible = false
+        Page.Parent = Content
+
+        local Items = Instance.new("UIListLayout")
+        Items.Padding = UDim.new(0, 7)
+        Items.Parent = Page
+
+        Button.MouseButton1Click:Connect(function()
+            for _, v in ipairs(Content:GetChildren()) do
+                if v:IsA("ScrollingFrame") then
+                    v.Visible = false
+                end
+            end
+
+            Page.Visible = true
+        end)
+
+        local Tab = {}
+
+        function Tab:CreateButton(data)
+            data = data or {}
+
+            local B = Instance.new("TextButton")
+            B.Size = UDim2.new(1, -8, 0, 38)
+            B.BackgroundColor3 = Theme.Secondary
+            B.Text = data.Name or "Button"
+            B.TextColor3 = Theme.Text
+            B.Font = Enum.Font.Gotham
+            B.TextSize = 13
+            B.Parent = Page
+
+            Instance.new("UICorner", B).CornerRadius =
+                UDim.new(0, 7)
+
+            B.MouseButton1Click:Connect(function()
+                if data.Callback then
+                    data.Callback()
+                end
+            end)
+
+            return B
+        end
+
+        function Tab:CreateToggle(data)
+            data = data or {}
+
+            local State = data.Default or false
+
+            local T = Instance.new("TextButton")
+            T.Size = UDim2.new(1, -8, 0, 38)
+            T.BackgroundColor3 = Theme.Secondary
+            T.TextColor3 = Theme.Text
+            T.Font = Enum.Font.Gotham
+            T.TextSize = 13
+            T.Parent = Page
+
+            local function Update()
+                T.Text = (State and "● " or "○ ")
+                    .. (data.Name or "Toggle")
+            end
+
+            Update()
+
+            T.MouseButton1Click:Connect(function()
+                State = not State
+                Update()
+
+                if data.Callback then
+                    data.Callback(State)
+                end
+            end)
+
+            return T
+        end
+
+        return Tab
+    end
+
+    TweenService:Create(
+        Main,
+        TweenInfo.new(0.4, Enum.EasingStyle.Quint),
+        {Size = UDim2.fromOffset(500, 350)}
+    ):Play()
+
+    return Window
+end
+
+return vThiago
