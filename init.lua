@@ -1,7 +1,8 @@
 local vThiago = {}
 
 vThiago.Name = "vThiago UI"
-vThiago.Version = "2.0.0"
+vThiago.Version = "2.1.0"
+vThiago.BackgroundImage = "rbxassetid://137862427360271"
 
 vThiago.Themes = {
     Dark = {
@@ -126,6 +127,27 @@ function vThiago:CreateWindow(options)
     Corner(main, 17)
     Stroke(main, theme.Accent, 0.72, 1)
 
+    -- Fondo visual personalizado de vThiago.
+    local backgroundImage = Instance.new("ImageLabel")
+    backgroundImage.Name = "HubBackground"
+    backgroundImage.Size = UDim2.fromScale(1, 1)
+    backgroundImage.Position = UDim2.fromScale(0, 0)
+    backgroundImage.BackgroundTransparency = 1
+    backgroundImage.Image = options.BackgroundImage or "rbxassetid://137862427360271"
+    backgroundImage.ImageTransparency = options.BackgroundImageTransparency or 0.28
+    backgroundImage.ScaleType = Enum.ScaleType.Crop
+    backgroundImage.ZIndex = 0
+    backgroundImage.Parent = main
+
+    local backgroundShade = Instance.new("Frame")
+    backgroundShade.Name = "BackgroundShade"
+    backgroundShade.Size = UDim2.fromScale(1, 1)
+    backgroundShade.BackgroundColor3 = theme.Background
+    backgroundShade.BackgroundTransparency = 0.28
+    backgroundShade.BorderSizePixel = 0
+    backgroundShade.ZIndex = 0
+    backgroundShade.Parent = main
+
     local header = Instance.new("Frame")
     header.Name = "Header"
     header.Size = UDim2.new(1, 0, 0, 58)
@@ -231,6 +253,7 @@ function vThiago:CreateWindow(options)
     sidebar.Position = UDim2.fromOffset(0, 61)
     sidebar.Size = UDim2.new(0, 185, 1, -61)
     sidebar.BackgroundColor3 = theme.Sidebar
+    sidebar.BackgroundTransparency = 0.12
     sidebar.BorderSizePixel = 0
     sidebar.Parent = main
 
@@ -260,6 +283,7 @@ function vThiago:CreateWindow(options)
     content.Position = UDim2.fromOffset(185, 61)
     content.Size = UDim2.new(1, -185, 1, -61)
     content.BackgroundColor3 = theme.Background
+    content.BackgroundTransparency = 0.20
     content.BorderSizePixel = 0
     content.Parent = main
 
@@ -444,7 +468,7 @@ function vThiago:CreateWindow(options)
 
     -- Ajuste automático para pantallas pequeñas.
     local function UpdateScale()
-        local camera = workspace.CurrentCamera
+                local camera = workspace.CurrentCamera
         if not camera then return end
         local viewport = camera.ViewportSize
         local factor = math.min(viewport.X / 760, viewport.Y / 490, 1)
@@ -455,6 +479,7 @@ function vThiago:CreateWindow(options)
     if workspace.CurrentCamera then
         Keep(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateScale))
     end
+
     local function MakeControl(parent, name, height)
         local frame = Instance.new("Frame")
         frame.Name = name or "Control"
@@ -913,5 +938,3 @@ function vThiago:CreateWindow(options)
 end
 
 return vThiago
-
-    
