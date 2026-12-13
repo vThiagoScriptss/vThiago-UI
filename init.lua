@@ -2,7 +2,7 @@
 local vThiago = {}
 
 vThiago.Name = "vThiago UI"
-vThiago.Version = "1.0.0"
+vThiago.Version = "1.1.0"
 
 vThiago.Themes = {
     Dark = {
@@ -50,6 +50,7 @@ function vThiago:CreateWindow(options)
     local Screen = Instance.new("ScreenGui")
     Screen.Name = "vThiagoUI"
     Screen.ResetOnSpawn = false
+    Screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     Screen.Parent = Player:WaitForChild("PlayerGui")
 
     local Main = Instance.new("Frame")
@@ -62,15 +63,48 @@ function vThiago:CreateWindow(options)
     Main.Parent = Screen
     CreateCorner(Main, 12)
 
-    local Header = Instance.new("TextLabel")
+    local Header = Instance.new("Frame")
     Header.Name = "Header"
     Header.Size = UDim2.new(1, 0, 0, 45)
     Header.BackgroundTransparency = 1
-    Header.Text = options.Title or "vThiago UI"
-    Header.TextColor3 = Theme.Text
-    Header.TextSize = 18
-    Header.Font = Enum.Font.GothamBold
     Header.Parent = Main
+
+    local Title = Instance.new("TextLabel")
+    Title.Name = "Title"
+    Title.Position = UDim2.fromOffset(12, 0)
+    Title.Size = UDim2.new(1, -105, 1, 0)
+    Title.BackgroundTransparency = 1
+    Title.Text = options.Title or "vThiago UI"
+    Title.TextColor3 = Theme.Text
+    Title.TextSize = 18
+    Title.Font = Enum.Font.GothamBold
+    Title.TextXAlignment = Enum.TextXAlignment.Left
+    Title.Active = true
+    Title.Parent = Header
+
+    local MinimizeButton = Instance.new("TextButton")
+    MinimizeButton.Name = "Minimize"
+    MinimizeButton.Size = UDim2.fromOffset(32, 30)
+    MinimizeButton.Position = UDim2.new(1, -75, 0, 7)
+    MinimizeButton.BackgroundColor3 = Theme.Secondary
+    MinimizeButton.Text = "-"
+    MinimizeButton.TextColor3 = Theme.Text
+    MinimizeButton.TextSize = 21
+    MinimizeButton.Font = Enum.Font.GothamBold
+    MinimizeButton.Parent = Header
+    CreateCorner(MinimizeButton, 7)
+
+    local DestroyButton = Instance.new("TextButton")
+    DestroyButton.Name = "Destroy"
+    DestroyButton.Size = UDim2.fromOffset(32, 30)
+    DestroyButton.Position = UDim2.new(1, -38, 0, 7)
+    DestroyButton.BackgroundColor3 = Color3.fromRGB(170, 45, 55)
+    DestroyButton.Text = "x"
+    DestroyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    DestroyButton.TextSize = 17
+    DestroyButton.Font = Enum.Font.GothamBold
+    DestroyButton.Parent = Header
+    CreateCorner(DestroyButton, 7)
 
     local Sidebar = Instance.new("Frame")
     Sidebar.Name = "Sidebar"
@@ -96,15 +130,125 @@ function vThiago:CreateWindow(options)
     Content.BackgroundTransparency = 1
     Content.Parent = Main
 
+    local ExpandedSize = UDim2.fromOffset(500, 350)
+    local MinimizedSize = UDim2.fromOffset(500, 45)
+
     local Window = {
         Main = Main,
         Screen = Screen,
-        Theme = Theme
+        Theme = Theme,
+        HasTab = false,
+        Minimized = false,
+        _connections = {}
     }
 
+    local function KeepConnection(connection)
+        table.insert(Window._connections, connection)
+        return connection
+    end
+
     function Window:Destroy()
+        for _, connection in ipairs(self._connections) do
+            if connection.Connected then
+                connection:Disconnect()
+            end
+        end
+
+        table.clear(self._connections)
         Screen:Destroy()
     end
+
+    function Window:Minimize()
+        if self.Minimized then
+            return
+        end
+
+        self.Minimized = true
+        Sidebar.Visible = false
+        Content.Visible = false
+        MinimizeButton.Text = "+"
+
+        TweenService:Create(
+            Main,
+            TweenInfo.new(0.25, Enum.EasingStyle.Quint),
+            {Size = MinimizedSize}
+        ):Play()
+    end
+
+    function Window:Restore()
+        if not self.Minimized then
+            return
+        end
+
+        self.Minimized = false
+        MinimizeButton.Text = "-"
+        Sidebar.Visible = true
+        Content.Visible = true
+
+        TweenService:Create(
+            Main,
+            TweenInfo.new(0.25, Enum.EasingStyle.Quint),
+            {Size = ExpandedSize}
+        ):Play()
+    end
+
+    MinimizeButton.MouseButton1Click:Connect(function()
+        if Window.Minimized then
+            Window:Restore()
+        else
+            Window:Minimize()
+        end
+    end)
+
+    DestroyButton.MouseButton1Click:Connect(function()
+        Window:Destroy()
+    end)
+
+    -- DRAG DE LA VENTANA
+
+    local Dragging = false
+    local DragInput
+    local DragStart
+    local StartPosition
+
+    Title.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+
+            Dragging = true
+            DragStart = input.Position
+            StartPosition = Main.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    Dragging = false
+                end
+            end)
+        end
+    end)
+
+    Title.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch then
+
+            DragInput = input
+        end
+    end)
+
+    KeepConnection(UserInputService.InputChanged:Connect(function(input)
+        if Dragging and input == DragInput then
+            local Delta = input.Position - DragStart
+
+            Main.Position = UDim2.new(
+                StartPosition.X.Scale,
+                StartPosition.X.Offset + Delta.X,
+                StartPosition.Y.Scale,
+                StartPosition.Y.Offset + Delta.Y
+            )
+        end
+    end))
+
+    -- CREAR PESTAÑAS
 
     function Window:CreateTab(name)
         name = name or "Tab"
@@ -148,7 +292,14 @@ function vThiago:CreateWindow(options)
             Page.Visible = true
         end)
 
+        if not Window.HasTab then
+            Page.Visible = true
+            Window.HasTab = true
+        end
+
         local Tab = {}
+
+        -- BOTON
 
         function Tab:CreateButton(data)
             data = data or {}
@@ -173,10 +324,12 @@ function vThiago:CreateWindow(options)
             return B
         end
 
+        -- TOGGLE
+
         function Tab:CreateToggle(data)
             data = data or {}
 
-            local State = data.Default or false
+            local State = data.Default == true
 
             local T = Instance.new("TextButton")
             T.Size = UDim2.new(1, -5, 0, 38)
@@ -195,6 +348,7 @@ function vThiago:CreateWindow(options)
             local function Set(value)
                 State = value == true
                 Update()
+
                 if data.Callback then
                     data.Callback(State)
                 end
@@ -211,10 +365,15 @@ function vThiago:CreateWindow(options)
                     return State
                 end,
 
-                Set = Set,
+                Set = function(_, value)
+                    Set(value)
+                end,
+
                 Instance = T
             }
         end
+
+        -- CATEGORIAS
 
         function Tab:CreateSection(data)
             data = data or {}
@@ -269,6 +428,8 @@ function vThiago:CreateWindow(options)
 
             local Category = {}
 
+            -- BOTON DE CATEGORIA
+
             function Category:CreateButton(options)
                 options = options or {}
 
@@ -291,10 +452,12 @@ function vThiago:CreateWindow(options)
                 return B
             end
 
+            -- TOGGLE DE CATEGORIA
+
             function Category:CreateToggle(options)
                 options = options or {}
 
-                local State = options.Default or false
+                local State = options.Default == true
 
                 local T = Instance.new("TextButton")
                 T.Size = UDim2.new(1, -5, 0, 35)
@@ -330,10 +493,15 @@ function vThiago:CreateWindow(options)
                         return State
                     end,
 
-                    Set = Set,
+                    Set = function(_, value)
+                        Set(value)
+                    end,
+
                     Instance = T
                 }
             end
+
+            -- SLIDER
 
             function Category:CreateSlider(options)
                 options = options or {}
@@ -349,8 +517,7 @@ function vThiago:CreateWindow(options)
                     Max
                 )
 
-                local Callback = options.Callback
-                    or function() end
+                local Callback = options.Callback or function() end
 
                 local Slider = Instance.new("Frame")
                 Slider.Name = "Slider"
@@ -358,15 +525,15 @@ function vThiago:CreateWindow(options)
                 Slider.BackgroundTransparency = 1
                 Slider.Parent = Body
 
-                local Title = Instance.new("TextLabel")
-                Title.Size = UDim2.new(0.7, 0, 0, 22)
-                Title.BackgroundTransparency = 1
-                Title.Text = options.Name or "Slider"
-                Title.TextColor3 = Theme.Text
-                Title.TextSize = 12
-                Title.Font = Enum.Font.Gotham
-                Title.TextXAlignment = Enum.TextXAlignment.Left
-                Title.Parent = Slider
+                local TitleLabel = Instance.new("TextLabel")
+                TitleLabel.Size = UDim2.new(0.7, 0, 0, 22)
+                TitleLabel.BackgroundTransparency = 1
+                TitleLabel.Text = options.Name or "Slider"
+                TitleLabel.TextColor3 = Theme.Text
+                TitleLabel.TextSize = 12
+                TitleLabel.Font = Enum.Font.Gotham
+                TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+                TitleLabel.Parent = Slider
 
                 local ValueLabel = Instance.new("TextLabel")
                 ValueLabel.Position = UDim2.new(0.7, 0, 0, 0)
@@ -414,6 +581,10 @@ function vThiago:CreateWindow(options)
                 end
 
                 local function Update(input)
+                    if Bar.AbsoluteSize.X <= 0 then
+                        return
+                    end
+
                     local Percent = math.clamp(
                         (input.Position.X - Bar.AbsolutePosition.X)
                             / Bar.AbsoluteSize.X,
@@ -425,36 +596,30 @@ function vThiago:CreateWindow(options)
                 end
 
                 Bar.InputBegan:Connect(function(input)
-                    if input.UserInputType
-                        == Enum.UserInputType.MouseButton1
-                        or input.UserInputType
-                        == Enum.UserInputType.Touch then
+                    if input.UserInputType == Enum.UserInputType.MouseButton1
+                        or input.UserInputType == Enum.UserInputType.Touch then
 
                         Dragging = true
                         Update(input)
                     end
                 end)
 
-                UserInputService.InputChanged:Connect(function(input)
+                KeepConnection(UserInputService.InputChanged:Connect(function(input)
                     if Dragging and (
-                        input.UserInputType
-                            == Enum.UserInputType.MouseMovement
-                        or input.UserInputType
-                            == Enum.UserInputType.Touch
+                        input.UserInputType == Enum.UserInputType.MouseMovement
+                        or input.UserInputType == Enum.UserInputType.Touch
                     ) then
                         Update(input)
                     end
-                end)
+                end))
 
-                UserInputService.InputEnded:Connect(function(input)
-                    if input.UserInputType
-                        == Enum.UserInputType.MouseButton1
-                        or input.UserInputType
-                        == Enum.UserInputType.Touch then
+                KeepConnection(UserInputService.InputEnded:Connect(function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseButton1
+                        or input.UserInputType == Enum.UserInputType.Touch then
 
                         Dragging = false
                     end
-                end)
+                end))
 
                 return {
                     Get = function()
@@ -475,11 +640,17 @@ function vThiago:CreateWindow(options)
         return Tab
     end
 
+    -- ANIMACION INICIAL
+
     TweenService:Create(
         Main,
-        TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+        TweenInfo.new(
+            0.4,
+            Enum.EasingStyle.Quint,
+            Enum.EasingDirection.Out
+        ),
         {
-            Size = UDim2.fromOffset(500, 350)
+            Size = ExpandedSize
         }
     ):Play()
 
