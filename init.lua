@@ -251,7 +251,49 @@ function Tab:CreateSection(data)
 
         return Button
     end
+function Category:CreateToggle(options)
+    options = options or {}
 
+    local State = options.Default or false
+
+    local Toggle = Instance.new("TextButton")
+    Toggle.Size = UDim2.new(1, -5, 0, 35)
+    Toggle.BackgroundColor3 = Theme.Secondary
+    Toggle.TextColor3 = Theme.Text
+    Toggle.TextSize = 12
+    Toggle.Font = Enum.Font.Gotham
+    Toggle.Parent = Body
+
+    Instance.new("UICorner", Toggle).CornerRadius =
+        UDim.new(0, 6)
+
+    local function Update()
+        Toggle.Text = (State and "●  " or "○  ")
+            .. (options.Name or "Toggle")
+    end
+
+    Update()
+
+    Toggle.MouseButton1Click:Connect(function()
+        State = not State
+        Update()
+
+        if options.Callback then
+            options.Callback(State)
+        end
+    end)
+
+    return {
+        Get = function()
+            return State
+        end,
+
+        Set = function(_, value)
+            State = value
+            Update()
+        end
+    }
+            end
     return Category
         end
         
