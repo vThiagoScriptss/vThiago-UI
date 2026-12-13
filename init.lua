@@ -177,6 +177,84 @@ function vThiago:CreateWindow(options)
             return T
         end
 
+function Tab:CreateSection(data)
+    data = data or {}
+
+    local Name = data.Name or "Categoría"
+
+    local Section = Instance.new("Frame")
+    Section.Name = Name
+    Section.Size = UDim2.new(1, -8, 0, 35)
+    Section.AutomaticSize = Enum.AutomaticSize.Y
+    Section.BackgroundTransparency = 1
+    Section.Parent = Page
+
+    local Layout = Instance.new("UIListLayout")
+    Layout.Padding = UDim.new(0, 5)
+    Layout.Parent = Section
+
+    local Header = Instance.new("TextButton")
+    Header.Size = UDim2.new(1, 0, 0, 35)
+    Header.BackgroundColor3 = Theme.Secondary
+    Header.Text = "›    " .. Name
+    Header.TextColor3 = Theme.Text
+    Header.TextSize = 13
+    Header.Font = Enum.Font.GothamBold
+    Header.TextXAlignment = Enum.TextXAlignment.Left
+    Header.Parent = Section
+
+    Instance.new("UICorner", Header).CornerRadius =
+        UDim.new(0, 7)
+
+    local Body = Instance.new("Frame")
+    Body.Size = UDim2.new(1, 0, 0, 0)
+    Body.AutomaticSize = Enum.AutomaticSize.Y
+    Body.BackgroundTransparency = 1
+    Body.Visible = false
+    Body.Parent = Section
+
+    local Items = Instance.new("UIListLayout")
+    Items.Padding = UDim.new(0, 5)
+    Items.Parent = Body
+
+    local Open = false
+
+    Header.MouseButton1Click:Connect(function()
+        Open = not Open
+        Body.Visible = Open
+
+        Header.Text = (Open and "⌄    " or "›    ") .. Name
+    end)
+
+    local Category = {}
+
+    function Category:CreateButton(options)
+        options = options or {}
+
+        local Button = Instance.new("TextButton")
+        Button.Size = UDim2.new(1, -5, 0, 35)
+        Button.BackgroundColor3 = Theme.Secondary
+        Button.Text = options.Name or "Button"
+        Button.TextColor3 = Theme.Text
+        Button.TextSize = 12
+        Button.Font = Enum.Font.Gotham
+        Button.Parent = Body
+
+        Instance.new("UICorner", Button).CornerRadius =
+            UDim.new(0, 6)
+
+        Button.MouseButton1Click:Connect(function()
+            if options.Callback then
+                options.Callback()
+            end
+        end)
+
+        return Button
+    end
+
+    return Category
+        end
+        
         return Tab
     end
 
